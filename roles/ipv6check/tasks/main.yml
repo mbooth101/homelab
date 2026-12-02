@@ -1,0 +1,28 @@
+- name: Install IPv6 Check Dependencies
+  ansible.builtin.dnf:
+    name:
+      - iputils
+    state: present
+
+- name: Install IPv6 Check Script
+  ansible.builtin.template:
+    src: ipv6-check
+    dest: /usr/local/libexec/ipv6-check
+    mode: '0755'
+
+- name: Install IPv6 Check Service And Timer
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop:
+    - ipv6-check.service
+    - ipv6-check.timer
+
+- name: Enable/Start IPv6 Check Timer
+  ansible.builtin.systemd_service:
+    name: ipv6-check.timer
+    daemon_reload: true
+    enabled: true
+    masked: no
+    state: started

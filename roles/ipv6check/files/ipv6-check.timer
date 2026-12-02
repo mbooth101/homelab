@@ -1,0 +1,9 @@
+[Unit]
+Description=Check IPv6 connectivity through the router every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

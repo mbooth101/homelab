@@ -1,0 +1,47 @@
+#!/usr/bin/bash
+## {{ ansible_managed }}
+
+# Script to check the status of IPv6 routing and write a message to the syslog
+
+GATEWAY6="{{ host.ipv6.gateway }}"
+
+# Cloudflare and Google DNS servers, respectively. One of these should always
+# be online for us to ping
+EXTERNAL6=(2606:4700:4700::1111 2001:4860:4860::8888)
+EXTERNAL4=(1.1.1.1 8.8.8.8)
+
+# Messages starting with <N> are logged at syslog priority N by journald
+info() { echo "<6>$*"; }
+err()  { echo "<3>$*"; }
+
+ping_any() {
+	local family=$1; shift
+	local target
+	for target in "$@" ; do
+		if ping "$family" -q -n -c 3 -W 2 "$target" >/dev/null 2>&1 ; then
+			return 0
+		fi
+	done
+	return 1
+}
+
+gw6=fail; ext6=fail; ext4=fail
+ping_any -6 "$GATEWAY6" && gw6=ok
+ping_any -6 "${EXTERNAL6[@]}" && ext6=ok
+ping_any -4 "${EXTERNAL4[@]}" && ext4=ok
+
+status="gateway6=$gw6 internet6=$ext6 internet4=$ext4"
+
+if [ "$ext6" = ok ] ; then
+	info "IPv6 OK: $status"
+	exit 0
+elif [ "$ext4" = fail ] ; then
+	err "IPv6 FAIL (IPv4 also down, internet connection is probably down): $status"
+	exit 1
+elif [ "$gw6" = fail ] ; then
+	err "IPv6 FAIL (router not responding to IPv6 from the LAN, reboot the router): $status"
+	exit 1
+else
+	err "IPv6 FAIL (router responding but not routing IPv6 upstream): $status"
+	exit 1
+fi

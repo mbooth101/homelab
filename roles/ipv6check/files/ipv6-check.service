@@ -1,0 +1,9 @@
+[Unit]
+Description=Check IPv6 connectivity through the router
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ipv6-check
+SyslogIdentifier=ipv6-check
