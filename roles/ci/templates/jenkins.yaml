@@ -94,7 +94,9 @@ jenkins:
   slaveAgentPort: -1
 appearance:
   themeManager:
-    theme: "darkSystem"
+    theme:
+      light: "noOp"
+      dark: "dark"
 unclassified:
   buildDiscarders:
     configuredBuildDiscarders:
